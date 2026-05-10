@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPredict — Student Performance Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --cream: #faf7f2; --paper: #f5f0e8; --warm: #ede8df;
+            --ink: #1c1a17;   --ink2: #3d3a35;  --ink3: #6b6760; --ink4: #a09d98;
+            --rust: #c45c2e;  --rust2: #e07048; --rule: #d4cfc7;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--cream); color: var(--ink);
+            line-height: 1.6; overflow-x: hidden;
+        }
+
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(180,170,155,0.11) 27px, rgba(180,170,155,0.11) 28px);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ── PAGE TRANSITION OVERLAY ── */
+        #page-curtain {
+            position: fixed; inset: 0; z-index: 9999;
+            background: var(--ink);
+            transform-origin: bottom;
+            animation: curtainOut 0.7s 0.1s cubic-bezier(0.77,0,0.18,1) forwards;
+            pointer-events: none;
+        }
+
+        @keyframes curtainOut {
+            from { transform: scaleY(1); }
+            to   { transform: scaleY(0); }
+        }
+
+        @keyframes curtainIn {
+            from { transform: scaleY(0); transform-origin: top; }
+            to   { transform: scaleY(1); transform-origin: top; }
+        }
+
+        .curtain-enter {
+            animation: curtainIn 0.5s cubic-bezier(0.77,0,0.18,1) forwards !important;
+            pointer-events: all !important;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            height: 62px; padding: 0 3rem;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(250,247,242,0.94); backdrop-filter: blur(8px);
+            border-bottom: 1.5px solid var(--rule);
+            transform: translateY(-100%);
+            animation: navDown 0.6s 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+        }
+
+        @keyframes navDown {
+            to { transform: translateY(0); }
+        }
+
+        .nav-logo {
+            font-family: 'Lora', serif; font-weight: 700; font-size: 1.2rem;
+            color: var(--ink); text-decoration: none;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+
+        .logo-dot {
+            width: 8px; height: 8px; background: var(--rust); border-radius: 50%;
+            animation: dotPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes dotPulse {
+            0%,100% { transform: scale(1); }
+            50%      { transform: scale(1.4); }
+        }
+
+        .nav-links { display: flex; gap: 2.5rem; align-items: center; }
+
+        .nav-links a {
+            font-size: 0.875rem; font-weight: 500; color: var(--ink3);
+            text-decoration: none; transition: color 0.18s; position: relative;
+        }
+        .nav-links a::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: -3px;
+            height: 1.5px; background: var(--rust);
+            transform: scaleX(0); transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+            transform-origin: left;
+        }
+        .nav-links a:hover { color: var(--ink); }
+        .nav-links a:hover::after { transform: scaleX(1); }
+
+        .nav-cta {
+            padding: 0.48rem 1.2rem !important; background: var(--ink) !important;
+            color: var(--cream) !important; border-radius: 3px;
+            font-weight: 600 !important; letter-spacing: 0.01em;
+            transition: background 0.18s, transform 0.18s !important;
+        }
+        .nav-cta::after { display: none !important; }
+        .nav-cta:hover { background: var(--rust) !important; transform: translateY(-1px) !important; }
+
+        /* ── HERO ── */
+        .hero {
+            position: relative; z-index: 1; min-height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 8.5rem 3rem 5rem; max-width: 1100px; margin: 0 auto;
+        }
+
+        .eyebrow {
+            display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem;
+            opacity: 0; animation: slideRight 0.6s 0.8s ease forwards;
+        }
+        .eyebrow-line {
+            width: 0; height: 1.5px; background: var(--rust);
+            animation: lineGrow 0.5s 1s ease forwards;
+        }
+        @keyframes lineGrow { to { width: 30px; } }
+        .eyebrow-text {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 500; color: var(--rust); letter-spacing: 0.1em; text-transform: uppercase;
+        }
+
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(-20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* word-by-word hero title */
+        .hero h1 {
+            font-family: 'Lora', serif; font-size: clamp(2.6rem, 5.5vw, 4.8rem);
+            font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 1.75rem;
+        }
+        .hero h1 .word {
+            display: inline-block; opacity: 0;
+            animation: wordUp 0.5s ease forwards;
+        }
+        .hero h1 em { font-style: italic; color: var(--rust); }
+
+        @keyframes wordUp {
+            from { opacity: 0; transform: translateY(20px) rotate(1deg); }
+            to   { opacity: 1; transform: translateY(0) rotate(0deg); }
+        }
+
+        .hero-sub {
+            max-width: 500px; font-size: 1.05rem; color: var(--ink2);
+            line-height: 1.8; margin-bottom: 2.75rem;
+            opacity: 0; animation: up 0.6s 1.6s ease forwards;
+        }
+
+        .hero-actions {
+            display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+            margin-bottom: 4.5rem;
+            opacity: 0; animation: up 0.6s 1.8s ease forwards;
+        }
+
+        .btn-primary {
+            padding: 0.78rem 2rem; background: var(--rust); color: var(--cream);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 0.95rem;
+            border: none; border-radius: 3px; cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            transition: background 0.18s, transform 0.2s;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary::before {
+            content: ''; position: absolute; inset: 0;
+            background: var(--ink); transform: translateX(-101%);
+            transition: transform 0.3s cubic-bezier(0.77,0,0.18,1);
+        }
+        .btn-primary:hover::before { transform: translateX(0); }
+        .btn-primary span { position: relative; z-index: 1; }
+        .btn-primary:hover { transform: translateY(-1px); }
+
+        .btn-ghost {
+            padding: 0.78rem 1.75rem; background: transparent; color: var(--ink2);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; font-size: 0.95rem;
+            border: 1.5px solid var(--rule); border-radius: 3px; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;
+            transition: border-color 0.18s, color 0.18s, transform 0.18s;
+        }
+        .btn-ghost:hover { border-color: var(--ink3); color: var(--ink); transform: translateY(-1px); }
+
+        /* ── HERO STATS (with counter animation) ── */
+        .hero-stats {
+            display: flex; gap: 0; border-top: 1.5px solid var(--rule);
+            padding-top: 2rem; flex-wrap: wrap;
+            opacity: 0; animation: up 0.6s 2s ease forwards;
+        }
+        .hstat { padding-right: 2.5rem; margin-right: 2.5rem; border-right: 1.5px solid var(--rule); }
+        .hstat:last-child { border-right: none; padding-right: 0; margin-right: 0; }
+        .hstat-num {
+            font-family: 'Lora', serif; font-size: 2rem; font-weight: 700;
+            color: var(--ink); line-height: 1; margin-bottom: 0.3rem;
+        }
+        .hstat-num em { font-style: normal; color: var(--rust); }
+        .hstat-lbl { font-size: 0.75rem; font-weight: 500; color: var(--ink4); letter-spacing: 0.06em; text-transform: uppercase; }
+
+        .hero-aside {
+            position: absolute; right: 0; top: 50%;
+            transform: translateY(-50%) rotate(90deg); transform-origin: right center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; color: var(--ink4);
+            letter-spacing: 0.18em; text-transform: uppercase;
+            display: flex; align-items: center; gap: 1rem;
+            opacity: 0; animation: up 0.5s 2.2s ease forwards;
+        }
+        .hero-aside::before { content: ''; width: 40px; height: 1px; background: var(--rule); }
+
+        /* ── SECTIONS ── */
+        .wrap { max-width: 1100px; margin: 0 auto; padding: 5rem 3rem; position: relative; z-index: 1; }
+
+        .sec-hd {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;
+            margin-bottom: 3.5rem; padding-bottom: 2.5rem;
+            border-bottom: 1.5px solid var(--rule); align-items: end;
+        }
+        @media(max-width:700px) { .sec-hd { grid-template-columns: 1fr; gap: 1rem; } }
+
+        .sec-num {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            color: var(--ink4); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.7rem;
+        }
+        .sec-title {
+            font-family: 'Lora', serif; font-size: clamp(1.5rem, 3vw, 2.1rem);
+            font-weight: 700; color: var(--ink); line-height: 1.2; letter-spacing: -0.015em;
+        }
+        .sec-body { font-size: 0.95rem; color: var(--ink3); line-height: 1.8; align-self: end; }
+
+        /* ── FEATURES GRID ── */
+        .feat-grid {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            border: 1.5px solid var(--rule); border-radius: 5px; overflow: hidden;
+        }
+        @media(max-width:780px) { .feat-grid { grid-template-columns: 1fr; } }
+
+        .feat {
+            padding: 2rem; background: var(--paper);
+            border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule);
+            transition: background 0.25s, transform 0.25s;
+            position: relative; overflow: hidden;
+        }
+        .feat:nth-child(3n)  { border-right: none; }
+        .feat:nth-last-child(-n+3) { border-bottom: none; }
+
+        .feat::after {
+            content: ''; position: absolute; bottom: 0; left: 0;
+            width: 0; height: 2px; background: var(--rust);
+            transition: width 0.35s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .feat:hover { background: var(--warm); transform: translateY(-2px); }
+        .feat:hover::after { width: 100%; }
+
+        .feat-code {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+            color: var(--ink4); letter-spacing: 0.08em; display: block; margin-bottom: 1rem;
+            transition: color 0.2s;
+        }
+        .feat:hover .feat-code { color: var(--rust); }
+        .feat-title { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
+        .feat-desc { font-size: 0.86rem; color: var(--ink3); line-height: 1.7; }
+
+        /* ── MODEL CARDS ── */
+        .model-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+        @media(max-width:700px) { .model-row { grid-template-columns: 1fr; } }
+
+        .mcard {
+            background: var(--paper); border: 1.5px solid var(--rule);
+            border-radius: 5px; padding: 2rem; position: relative;
+            transition: border-color 0.25s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s;
+            cursor: default;
+        }
+        .mcard:hover {
+            border-color: var(--ink3); transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(28,26,23,0.08);
+        }
+        .mcard.best { border-color: var(--rust); background: #fff9f6; }
+        .mcard.best::before {
+            content: 'Best accuracy'; position: absolute; top: -11px; left: 1.5rem;
+            background: var(--rust); color: white;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+            letter-spacing: 0.08em; text-transform: uppercase;
+            padding: 0.2rem 0.6rem; border-radius: 2px;
+        }
+
+        .mcard-letters {
+            font-family: 'Lora', serif; font-size: 2.4rem; font-weight: 700;
+            color: var(--rule); line-height: 1; margin-bottom: 1rem; letter-spacing: -0.03em;
+            transition: color 0.25s, transform 0.3s;
+        }
+        .mcard:hover .mcard-letters { color: var(--rule); transform: scale(1.05); }
+        .mcard.best .mcard-letters { color: rgba(196,92,46,0.18); }
+
+        .mcard-name { font-family: 'Lora', serif; font-size: 1.02rem; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
+        .mcard-desc { font-size: 0.85rem; color: var(--ink3); line-height: 1.7; margin-bottom: 1.4rem; }
+
+        .mcard-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .mtag {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.63rem;
+            padding: 0.2rem 0.55rem; background: var(--warm);
+            border: 1px solid var(--rule); border-radius: 2px; color: var(--ink3);
+            letter-spacing: 0.04em; transition: background 0.18s, border-color 0.18s, color 0.18s;
+        }
+        .mcard:hover .mtag { background: var(--warm); border-color: var(--ink4); }
+        .mcard.best .mtag { background: rgba(196,92,46,0.07); border-color: rgba(196,92,46,0.22); color: var(--rust); }
+
+        /* ── CTA ── */
+        .cta {
+            position: relative; z-index: 1; background: var(--ink);
+            padding: 5rem 3rem; text-align: center; overflow: hidden;
+        }
+        .cta::before {
+            content: ''; position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(250,247,242,0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(250,247,242,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .cta h2 {
+            font-family: 'Lora', serif; font-size: clamp(1.8rem, 4vw, 2.7rem);
+            font-weight: 700; color: var(--cream); margin-bottom: 0.9rem; letter-spacing: -0.02em;
+            position: relative;
+        }
+        .cta p { color: rgba(250,247,242,0.55); font-size: 0.98rem; margin-bottom: 2.5rem; font-weight: 300; position: relative; }
+
+        .btn-light {
+            padding: 0.82rem 2.4rem; background: var(--cream); color: var(--ink);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 0.98rem;
+            border: none; border-radius: 3px; cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            transition: background 0.18s, color 0.18s, transform 0.2s;
+            position: relative;
+        }
+        .btn-light:hover { background: var(--rust); color: white; transform: translateY(-2px); }
+
+        /* ── FOOTER ── */
+        footer {
+            position: relative; z-index: 1; background: var(--paper);
+            border-top: 1.5px solid var(--rule); padding: 1.6rem 3rem;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 0.75rem;
+        }
+        .foot-brand { font-family: 'Lora', serif; font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+        .foot-stack { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--ink4); letter-spacing: 0.05em; }
+
+        /* ── SCROLL REVEAL ── */
+        .reveal {
+            opacity: 0; transform: translateY(24px);
+            transition: opacity 0.7s cubic-bezier(0.34,1,0.64,1), transform 0.7s cubic-bezier(0.34,1,0.64,1);
+        }
+        .reveal.on { opacity: 1; transform: translateY(0); }
+
+        /* stagger children */
+        .stagger-children > * {
+            opacity: 0; transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .stagger-children.on > *:nth-child(1) { opacity:1; transform:none; transition-delay:0s; }
+        .stagger-children.on > *:nth-child(2) { opacity:1; transform:none; transition-delay:0.07s; }
+        .stagger-children.on > *:nth-child(3) { opacity:1; transform:none; transition-delay:0.14s; }
+        .stagger-children.on > *:nth-child(4) { opacity:1; transform:none; transition-delay:0.21s; }
+        .stagger-children.on > *:nth-child(5) { opacity:1; transform:none; transition-delay:0.28s; }
+        .stagger-children.on > *:nth-child(6) { opacity:1; transform:none; transition-delay:0.35s; }
+
+        @keyframes up {
+            from { opacity:0; transform:translateY(14px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        @media(max-width:640px) {
+            nav { padding: 0 1.5rem; }
+            .hero { padding: 7.5rem 1.5rem 4rem; }
+            .wrap { padding: 3.5rem 1.5rem; }
+            .hero-aside { display: none; }
+            footer { flex-direction: column; align-items: flex-start; }
+            .hstat { padding-right: 1.5rem; margin-right: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="page-curtain"></div>
+
+    <nav>
+        <a href="#" class="nav-logo"><span class="logo-dot"></span> Markbook</a>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#models">Models</a>
+            <a href="{{ url_for('login') }}" class="nav-cta" data-transition>Sign in</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="eyebrow">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">WELCOME&nbsp;·&nbsp;</span>
+        </div>
+
+        <h1 id="hero-title"></h1>
+
+        <p class="hero-sub">A machine learning system trained on 2,000 student records. It predicts academic outcomes using study habits, attendance, sleep, and past performance.</p>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('login') }}" class="btn-primary" data-transition><span>Open dashboard →</span></a>
+            <a href="#features" class="btn-ghost">See how it works</a>
+        </div>
+
+        <div class="hero-stats">
+            <div class="hstat">
+                <div class="hstat-num"><span class="counter" data-target="2000" data-suffix=".">0</span></div>
+                <div class="hstat-lbl">Student records</div>
+            </div>
+            <div class="hstat">
+                <div class="hstat-num"><span class="counter" data-target="94" data-suffix="%">0</span></div>
+                <div class="hstat-lbl">Best model R²</div>
+            </div>
+            <div class="hstat">
+                <div class="hstat-num"><span class="counter" data-target="3" data-suffix="×">0</span></div>
+                <div class="hstat-lbl">ML models</div>
+            </div>
+            <div class="hstat">
+                <div class="hstat-num"><span class="counter" data-target="10" data-suffix="+">0</span></div>
+                <div class="hstat-lbl">Features analysed</div>
+            </div>
+        </div>
+
+        <div class="hero-aside">College Project · Flask · Python</div>
+    </div>
+
+    <!-- FEATURES -->
+    <div class="wrap" id="features">
+        <div class="sec-hd reveal">
+            <div>
+                <div class="sec-num">01 — Features</div>
+                <h2 class="sec-title">Everything in one<br>dashboard.</h2>
+            </div>
+            <p class="sec-body">From score distributions to live predictions — built to answer one question: what actually predicts student success?</p>
+        </div>
+        <div class="feat-grid stagger-children">
+            <div class="feat">
+                <span class="feat-code">F-01</span>
+                <div class="feat-title">Interactive Dashboard</div>
+                <div class="feat-desc">Score distributions, model comparisons and feature importances across five chart types.</div>
+            </div>
+            <div class="feat">
+                <span class="feat-code">F-02</span>
+                <div class="feat-title">Three ML Models</div>
+                <div class="feat-desc">Linear Regression, Decision Tree and Random Forest trained side-by-side on 1,600 records.</div>
+            </div>
+            <div class="feat">
+                <span class="feat-code">F-03</span>
+                <div class="feat-title">Real-Time Predictions</div>
+                <div class="feat-desc">Enter six parameters, get a predicted score from all three models with a consensus output.</div>
+            </div>
+            <div class="feat">
+                <span class="feat-code">F-04</span>
+                <div class="feat-title">Feature Importance</div>
+                <div class="feat-desc">See which factors — study hours, sleep, attendance — matter most via Random Forest rankings.</div>
+            </div>
+            <div class="feat">
+                <span class="feat-code">F-05</span>
+                <div class="feat-title">Trend Analysis</div>
+                <div class="feat-desc">Scatter plots with trend lines show how each variable correlates with final exam scores.</div>
+            </div>
+            <div class="feat">
+                <span class="feat-code">F-06</span>
+                <div class="feat-title">Sample Dataset View</div>
+                <div class="feat-desc">Browse 10 randomly sampled records from the full 2,000-student dataset inline.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODELS -->
+    <div class="wrap" id="models" style="padding-top:0;">
+        <div class="sec-hd reveal">
+            <div>
+                <div class="sec-num">02 — Models</div>
+                <h2 class="sec-title">Three models.<br>One consensus.</h2>
+            </div>
+            <p class="sec-body">Each algorithm has its own strengths. Together they give a more reliable result than any single model alone.</p>
+        </div>
+        <div class="model-row stagger-children">
+            <div class="mcard">
+                <div class="mcard-letters">LR</div>
+                <div class="mcard-name">Linear Regression</div>
+                <div class="mcard-desc">Fast, interpretable baseline that maps linear relationships between student inputs and final scores.</div>
+                <div class="mcard-tags">
+                    <span class="mtag">Parametric</span><span class="mtag">Fastest</span><span class="mtag">89.3% R²</span>
+                </div>
+            </div>
+            <div class="mcard best">
+                <div class="mcard-letters">RF</div>
+                <div class="mcard-name">Random Forest</div>
+                <div class="mcard-desc">Ensemble of 300 decision trees. Highest accuracy through bagging and feature randomness.</div>
+                <div class="mcard-tags">
+                    <span class="mtag">Ensemble</span><span class="mtag">300 trees</span><span class="mtag">94.8% R²</span>
+                </div>
+            </div>
+            <div class="mcard">
+                <div class="mcard-letters">DT</div>
+                <div class="mcard-name">Decision Tree</div>
+                <div class="mcard-desc">Learns explicit if/then rules from data. Easy to trace exactly how a prediction was reached.</div>
+                <div class="mcard-tags">
+                    <span class="mtag">Tree-based</span><span class="mtag">Depth 8</span><span class="mtag">87.7% R²</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cta">
+        <h2>See it in action.</h2>
+        <p>Sign in to run live predictions and explore the full analytics dashboard.</p>
+        <a href="{{ url_for('login') }}" class="btn-light" data-transition>Open the dashboard →</a>
+    </div>
+
+    <footer>
+        <span class="foot-brand">EduPredict</span>
+        <span class="foot-stack">Python · Flask · Scikit-Learn · Pandas · Matplotlib</span>
+    </footer>
+
+    <script>
+    // ── PAGE TRANSITION ──
+    function navigateTo(url) {
+        const curtain = document.getElementById('page-curtain');
+        curtain.style.animation = 'none';
+        curtain.style.transform = 'scaleY(0)';
+        curtain.style.transformOrigin = 'top';
+        curtain.style.pointerEvents = 'all';
+        requestAnimationFrame(() => {
+            curtain.style.transition = 'transform 0.55s cubic-bezier(0.77,0,0.18,1)';
+            curtain.style.transform = 'scaleY(1)';
+        });
+        setTimeout(() => { window.location.href = url; }, 580);
+    }
+
+    document.querySelectorAll('[data-transition]').forEach(el => {
+        el.addEventListener('click', e => {
+            e.preventDefault();
+            navigateTo(el.href);
+        });
+    });
+
+    // ── WORD-BY-WORD TITLE ──
+    const titleEl = document.getElementById('hero-title');
+    const titleLines = [
+        { words: ['Understanding', 'what', 'helps'], br: true },
+        { words: ['students', '<em>actually</em>', 'perform.'], br: false }
+    ];
+    let wordDelay = 0.85;
+    titleLines.forEach((line, li) => {
+        line.words.forEach(w => {
+            const span = document.createElement('span');
+            span.className = 'word';
+            span.innerHTML = w + ' ';
+            span.style.animationDelay = wordDelay + 's';
+            titleEl.appendChild(span);
+            wordDelay += 0.08;
+        });
+        if (line.br) titleEl.appendChild(document.createElement('br'));
+    });
+
+    // ── SCROLL REVEAL ──
+    const obs = new IntersectionObserver(entries => {
+        entries.forEach((e, i) => {
+            if (e.isIntersecting) {
+                setTimeout(() => e.target.classList.add('on'), i * 50);
+                obs.unobserve(e.target);
+            }
+        });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal, .stagger-children').forEach(el => obs.observe(el));
+
+    // ── COUNTER ANIMATION ──
+    const counterObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+            if (!e.isIntersecting) return;
+            const el = e.target;
+            const target = parseInt(el.dataset.target);
+            const suffix = el.dataset.suffix || '';
+            const duration = 1400;
+            const start = performance.now();
+            function tick(now) {
+                const t = Math.min((now - start) / duration, 1);
+                const ease = 1 - Math.pow(1 - t, 3);
+                const val = Math.round(ease * target);
+                el.textContent = (target >= 1000 ? val.toLocaleString() : val) + suffix;
+                if (t < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+            counterObs.unobserve(el);
+        });
+    }, { threshold: 0.5 });
+    document.querySelectorAll('.counter').forEach(el => counterObs.observe(el));
+
+    // ── PARALLAX ASIDE ──
+    window.addEventListener('scroll', () => {
+        const aside = document.querySelector('.hero-aside');
+        if (aside) aside.style.transform = `translateY(calc(-50% + ${window.scrollY * 0.04}px)) rotate(90deg)`;
+    });
+    </script>
+</body>
+</html>

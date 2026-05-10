@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — EduPredict</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --cream: #faf7f2; --paper: #f5f0e8; --warm: #ede8df;
+            --ink: #1c1a17;   --ink2: #3d3a35;  --ink3: #6b6760; --ink4: #a09d98;
+            --rust: #c45c2e;  --rule: #d4cfc7;  --err: #b83232;  --ok: #3a7a4a;
+        }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--cream); color: var(--ink);
+            display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh;
+        }
+
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(180,170,155,0.1) 27px, rgba(180,170,155,0.1) 28px);
+            pointer-events: none; z-index: 0;
+        }
+
+        @media(max-width:860px) { body { grid-template-columns: 1fr; } .panel-left { display: none; } }
+
+        /* ── PAGE CURTAIN ── */
+        #page-curtain {
+            position: fixed; inset: 0; z-index: 9999;
+            background: var(--ink);
+            transform-origin: bottom;
+            animation: curtainOut 0.65s 0.05s cubic-bezier(0.77,0,0.18,1) forwards;
+            pointer-events: none;
+        }
+        @keyframes curtainOut { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+
+        /* ── LEFT PANEL ── */
+        .panel-left {
+            position: relative; background: var(--ink);
+            display: flex; flex-direction: column;
+            justify-content: space-between; padding: 3rem; overflow: hidden; z-index: 1;
+        }
+        .panel-left::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 300px;
+            background: linear-gradient(to top, rgba(196,92,46,0.12), transparent);
+            pointer-events: none;
+        }
+        .panel-left::before {
+            content: ''; position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(250,247,242,0.04) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(250,247,242,0.04) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none;
+        }
+
+        .pl-logo {
+            position: relative; z-index: 2;
+            font-family: 'Lora', serif; font-weight: 700; font-size: 1.15rem;
+            color: var(--cream); text-decoration: none;
+            display: flex; align-items: center; gap: 0.5rem;
+            opacity: 0; animation: slideRight 0.5s 0.7s ease forwards;
+        }
+        .pl-logo .dot { width: 8px; height: 8px; background: var(--rust); border-radius: 50%; animation: dotPulse 3s ease-in-out infinite; }
+        @keyframes dotPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+        .pl-content { position: relative; z-index: 2; }
+
+        .pl-label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--rust);
+            letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem;
+            display: flex; align-items: center; gap: 0.6rem;
+            opacity: 0; animation: up 0.5s 0.9s ease forwards;
+        }
+        .pl-label::before { content: ''; width: 24px; height: 1.5px; background: var(--rust); }
+
+        .pl-headline {
+            font-family: 'Lora', serif; font-size: 2.4rem; font-weight: 700;
+            line-height: 1.12; letter-spacing: -0.02em; color: var(--cream); margin-bottom: 1.5rem;
+            opacity: 0; animation: up 0.6s 1s ease forwards;
+        }
+        .pl-headline em { font-style: italic; color: rgba(196,92,46,0.9); }
+
+        .pl-sub {
+            color: rgba(250,247,242,0.5); font-size: 0.93rem; font-weight: 300;
+            line-height: 1.8; max-width: 340px; margin-bottom: 3rem;
+            opacity: 0; animation: up 0.5s 1.1s ease forwards;
+        }
+
+        .pl-list { display: flex; flex-direction: column; gap: 0.9rem; }
+        .pl-item {
+            display: flex; align-items: flex-start; gap: 0.9rem;
+            font-size: 0.875rem; color: rgba(250,247,242,0.55); font-weight: 300; line-height: 1.5;
+            opacity: 0; animation: slideRight 0.4s ease forwards;
+        }
+        .pl-item:nth-child(1) { animation-delay: 1.2s; }
+        .pl-item:nth-child(2) { animation-delay: 1.3s; }
+        .pl-item:nth-child(3) { animation-delay: 1.4s; }
+        .pl-item:nth-child(4) { animation-delay: 1.5s; }
+
+        .pl-item-mark {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem;
+            color: var(--rust); letter-spacing: 0.06em; padding-top: 0.2rem; flex-shrink: 0;
+        }
+
+        .pl-footer {
+            position: relative; z-index: 2;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            color: rgba(250,247,242,0.25); letter-spacing: 0.05em;
+            opacity: 0; animation: up 0.4s 1.7s ease forwards;
+        }
+
+        /* ── RIGHT PANEL ── */
+        .panel-right {
+            position: relative; z-index: 1;
+            display: flex; align-items: center; justify-content: center;
+            padding: 2.5rem; overflow-y: auto; background: var(--cream);
+        }
+
+        .form-box {
+            width: 100%; max-width: 400px;
+            opacity: 0; animation: up 0.6s 0.8s ease forwards;
+        }
+
+        .back-link {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.82rem; color: var(--ink4); text-decoration: none;
+            margin-bottom: 2.75rem; transition: color 0.18s, transform 0.18s; font-weight: 500;
+        }
+        .back-link:hover { color: var(--rust); transform: translateX(-3px); }
+
+        .form-title {
+            font-family: 'Lora', serif; font-size: 1.85rem; font-weight: 700;
+            letter-spacing: -0.02em; color: var(--ink); margin-bottom: 0.4rem;
+        }
+        .form-sub { font-size: 0.88rem; color: var(--ink4); margin-bottom: 2rem; }
+
+        /* ── TABS ── */
+        .tabs { display: flex; border-bottom: 1.5px solid var(--rule); margin-bottom: 2rem; }
+        .tab {
+            padding: 0.65rem 1.5rem 0.65rem 0;
+            background: none; border: none;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.88rem; font-weight: 500;
+            color: var(--ink4); cursor: pointer;
+            border-bottom: 2px solid transparent; margin-bottom: -1.5px;
+            transition: color 0.2s, border-color 0.2s; position: relative;
+        }
+        .tab::after {
+            content: ''; position: absolute; bottom: -1.5px; left: 0;
+            width: 0; height: 2px; background: var(--rust);
+            transition: width 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .tab:hover { color: var(--ink2); }
+        .tab.active { color: var(--ink); }
+        .tab.active::after { width: 100%; }
+
+        /* ── FLASH ── */
+        .flash {
+            padding: 0.7rem 1rem; border-radius: 3px; font-size: 0.85rem;
+            margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 500;
+            animation: flashIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes flashIn { from { opacity:0; transform:translateY(-8px) scale(0.97); } to { opacity:1; transform:none; } }
+        .flash.error   { background: rgba(184,50,50,0.07); border: 1.5px solid rgba(184,50,50,0.2); color: var(--err); }
+        .flash.success { background: rgba(58,122,74,0.07); border: 1.5px solid rgba(58,122,74,0.2); color: var(--ok); }
+
+        /* error shake */
+        @keyframes shake {
+            0%,100% { transform:translateX(0); }
+            20%     { transform:translateX(-6px); }
+            40%     { transform:translateX(6px); }
+            60%     { transform:translateX(-4px); }
+            80%     { transform:translateX(4px); }
+        }
+        .shake { animation: shake 0.4s ease; }
+
+        /* ── DEMO BOX ── */
+        .demo-box {
+            background: var(--paper); border: 1.5px solid var(--rule);
+            border-left: 3px solid var(--rust); border-radius: 3px;
+            padding: 1rem 1.1rem; margin-bottom: 1.5rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .demo-box:hover { box-shadow: 0 4px 12px rgba(28,26,23,0.06); }
+        .demo-title {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--rust);
+            letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.7rem; font-weight: 500;
+        }
+        .demo-row { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 0.3rem; }
+        .demo-row span:first-child { color: var(--ink4); }
+        .demo-row span:last-child { font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; color: var(--ink); font-weight: 500; }
+        .demo-fill {
+            width: 100%; margin-top: 0.75rem; padding: 0.4rem;
+            background: transparent; border: 1.5px solid var(--rule); border-radius: 3px;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.8rem; font-weight: 500;
+            color: var(--rust); cursor: pointer;
+            transition: background 0.18s, border-color 0.18s, transform 0.18s;
+        }
+        .demo-fill:hover { background: rgba(196,92,46,0.06); border-color: var(--rust); transform: translateY(-1px); }
+        .demo-fill:active { transform: translateY(0); }
+
+        /* ── FIELDS ── */
+        .field { margin-bottom: 1.15rem; }
+        .field-label {
+            display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink2);
+            letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.45rem;
+            transition: color 0.18s;
+        }
+        .field:focus-within .field-label { color: var(--rust); }
+
+        .field-input {
+            width: 100%; padding: 0.72rem 0.9rem;
+            background: var(--paper); border: 1.5px solid var(--rule); border-radius: 3px;
+            color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 0.93rem;
+            outline: none; transition: border-color 0.22s, background 0.22s, box-shadow 0.22s;
+        }
+        .field-input:focus {
+            border-color: var(--rust); background: white;
+            box-shadow: 0 0 0 3px rgba(196,92,46,0.1);
+        }
+        .field-input::placeholder { color: var(--ink4); }
+        .field-input option { background: var(--cream); }
+
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+
+        /* ── FORM UTILS ── */
+        .form-utils { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.4rem; }
+        .check-wrap { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .check-wrap input[type="checkbox"] { accent-color: var(--rust); width: 15px; height: 15px; }
+        .check-wrap span { font-size: 0.84rem; color: var(--ink3); }
+        .forgot { font-size: 0.84rem; color: var(--ink4); text-decoration: none; transition: color 0.18s; }
+        .forgot:hover { color: var(--rust); }
+
+        /* ── SUBMIT ── */
+        .btn-submit {
+            width: 100%; padding: 0.82rem;
+            background: var(--rust); color: var(--cream);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 0.95rem;
+            border: none; border-radius: 3px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+            position: relative; overflow: hidden;
+            transition: transform 0.18s; margin-bottom: 1.25rem;
+        }
+        .btn-submit::before {
+            content: ''; position: absolute; inset: 0; background: var(--ink);
+            transform: translateX(-101%);
+            transition: transform 0.3s cubic-bezier(0.77,0,0.18,1);
+        }
+        .btn-submit:hover::before { transform: translateX(0); }
+        .btn-submit:hover { transform: translateY(-1px); }
+        .btn-submit > * { position: relative; z-index: 1; }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-submit:disabled::before { display: none; }
+
+        .spinner {
+            width: 15px; height: 15px;
+            border: 2px solid rgba(250,247,242,0.3); border-top-color: var(--cream);
+            border-radius: 50%; animation: spin 0.55s linear infinite; display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── PANELS ── */
+        .form-panel { display: none; }
+        .form-panel.active { display: block; animation: tabSlide 0.3s ease; }
+        @keyframes tabSlide { from { opacity:0; transform:translateX(8px); } to { opacity:1; transform:none; } }
+
+        /* ── ANIMS ── */
+        @keyframes up { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes slideRight { from{opacity:0;transform:translateX(-16px)} to{opacity:1;transform:translateX(0)} }
+    </style>
+</head>
+<body>
+    <div id="page-curtain"></div>
+
+    <!-- LEFT -->
+    <div class="panel-left">
+        <a href="{{ url_for('welcome') }}" class="pl-logo" data-transition>
+            <span class="dot"></span> Markbook
+        </a>
+        <div class="pl-content">
+            <div class="pl-label">Student Analytics</div>
+            <h1 class="pl-headline">Data that helps<br>students <em>grow.</em></h1>
+            <p class="pl-sub">Sign in to access live ML predictions, interactive charts, and model comparisons — trained on 2,000 student records.</p>
+            <div class="pl-list">
+                <div class="pl-item"><span class="pl-item-mark">01</span><span>Interactive dashboard with five chart types</span></div>
+                <div class="pl-item"><span class="pl-item-mark">02</span><span>Three ML models compared side-by-side</span></div>
+                <div class="pl-item"><span class="pl-item-mark">03</span><span>Real-time predictions with confidence scoring</span></div>
+                <div class="pl-item"><span class="pl-item-mark">04</span><span>Feature importance and trend visualisation</span></div>
+            </div>
+        </div>
+        <div class="pl-footer">Python · Flask · Scikit-Learn · Pandas</div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="panel-right">
+        <div class="form-box">
+            <a href="{{ url_for('welcome') }}" class="back-link" data-transition>← Back to home</a>
+
+            <div class="form-title">Welcome back.</div>
+            <div class="form-sub">Enter your credentials to continue.</div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ '✓' if category == 'success' else '!' }} {{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('login', this)">Sign in</button>
+                <button class="tab" onclick="switchTab('register', this)">Register</button>
+            </div>
+
+            <!-- LOGIN -->
+            <div id="login-panel" class="form-panel active">
+                <div class="demo-box">
+                    <div class="demo-title">Demo credentials</div>
+                    <div class="demo-row"><span>Username</span><span>admin</span></div>
+                    <div class="demo-row"><span>Password</span><span>admin123</span></div>
+                    <button class="demo-fill" onclick="fillDemo()">Auto-fill and sign in →</button>
+                </div>
+
+                <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+                    <input type="hidden" name="form_type" value="login">
+                    <div class="field">
+                        <label class="field-label" for="login_username">Username</label>
+                        <input class="field-input" type="text" id="login_username" name="username" placeholder="your username" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="login_password">Password</label>
+                        <input class="field-input" type="password" id="login_password" name="password" placeholder="your password" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-utils">
+                        <label class="check-wrap">
+                            <input type="checkbox" name="remember">
+                            <span>Keep me signed in</span>
+                        </label>
+                        <a href="#" class="forgot">Forgot password?</a>
+                    </div>
+                    <button type="submit" class="btn-submit" id="loginBtn">
+                        <div class="spinner" id="loginSpinner"></div>
+                        <span id="loginTxt">Sign in →</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- REGISTER -->
+            <div id="register-panel" class="form-panel">
+                <form id="registerForm" method="POST" action="{{ url_for('login') }}">
+                    <input type="hidden" name="form_type" value="register">
+                    <div class="field-row">
+                        <div class="field">
+                            <label class="field-label" for="reg_first">First name</label>
+                            <input class="field-input" type="text" id="reg_first" name="first_name" placeholder="First" required>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="reg_last">Last name</label>
+                            <input class="field-input" type="text" id="reg_last" name="last_name" placeholder="Last" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="reg_username">Username</label>
+                        <input class="field-input" type="text" id="reg_username" name="username" placeholder="choose a username" required>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="reg_email">Email address</label>
+                        <input class="field-input" type="email" id="reg_email" name="email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="reg_role">Your role</label>
+                        <select class="field-input" id="reg_role" name="role">
+                            <option value="student">Student</option>
+                            <option value="educator">Educator</option>
+                            <option value="researcher">Researcher</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="reg_password">Password</label>
+                        <input class="field-input" type="password" id="reg_password" name="password" placeholder="at least 6 characters" required>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="reg_confirm">Confirm password</label>
+                        <input class="field-input" type="password" id="reg_confirm" name="confirm_password" placeholder="repeat your password" required>
+                    </div>
+                    <button type="submit" class="btn-submit" id="registerBtn">
+                        <div class="spinner" id="registerSpinner"></div>
+                        <span id="registerTxt">Create account →</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ── PAGE TRANSITION ──
+    function navigateTo(url) {
+        const curtain = document.getElementById('page-curtain');
+        curtain.style.animation = 'none';
+        curtain.style.transform = 'scaleY(0)';
+        curtain.style.transformOrigin = 'top';
+        curtain.style.pointerEvents = 'all';
+        requestAnimationFrame(() => {
+            curtain.style.transition = 'transform 0.5s cubic-bezier(0.77,0,0.18,1)';
+            curtain.style.transform = 'scaleY(1)';
+        });
+        setTimeout(() => { window.location.href = url; }, 530);
+    }
+
+    document.querySelectorAll('[data-transition]').forEach(el => {
+        el.addEventListener('click', e => {
+            e.preventDefault();
+            navigateTo(el.href);
+        });
+    });
+
+    // ── TAB SWITCH ──
+    function switchTab(tab, btn) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(tab + '-panel').classList.add('active');
+    }
+
+    // ── DEMO FILL ──
+    function fillDemo() {
+        const u = document.getElementById('login_username');
+        const p = document.getElementById('login_password');
+        // Typewriter effect
+        let ui = 0, pi = 0;
+        u.value = ''; p.value = '';
+        const uText = 'admin', pText = 'admin123';
+        const typeU = setInterval(() => {
+            u.value += uText[ui++];
+            if (ui >= uText.length) { clearInterval(typeU); typePass(); }
+        }, 60);
+        function typePass() {
+            const typeP = setInterval(() => {
+                p.value += pText[pi++];
+                if (pi >= pText.length) { clearInterval(typeP); document.getElementById('loginForm').requestSubmit(); }
+            }, 55);
+        }
+    }
+
+    // ── LOGIN SUBMIT ──
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginSpinner').style.display = 'block';
+        document.getElementById('loginTxt').textContent = 'Signing in…';
+        document.getElementById('loginBtn').disabled = true;
+    });
+
+    // ── REGISTER SUBMIT ──
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const pw = document.getElementById('reg_password').value;
+        const cpw = document.getElementById('reg_confirm').value;
+        if (pw !== cpw) {
+            e.preventDefault();
+            const fields = document.querySelectorAll('#register-panel .field-input');
+            fields.forEach(f => { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); });
+            setTimeout(() => fields.forEach(f => f.classList.remove('shake')), 500);
+            return;
+        }
+        document.getElementById('registerSpinner').style.display = 'block';
+        document.getElementById('registerTxt').textContent = 'Creating…';
+        document.getElementById('registerBtn').disabled = true;
+    });
+    </script>
+</body>
+</html>

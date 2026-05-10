@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — EduPredict</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --cream: #faf7f2; --paper: #f5f0e8; --warm: #ede8df;
+            --ink: #1c1a17;   --ink2: #3d3a35;  --ink3: #6b6760; --ink4: #a09d98;
+            --rust: #c45c2e;  --rule: #d4cfc7;  --err: #b83232;  --ok: #3a7a4a;
+            --sage: #3a7a4a;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--cream); color: var(--ink);
+            line-height: 1.6; min-height: 100vh;
+        }
+
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(180,170,155,0.1) 27px, rgba(180,170,155,0.1) 28px);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ── PAGE CURTAIN ── */
+        #page-curtain {
+            position: fixed; inset: 0; z-index: 9999; background: var(--ink);
+            transform-origin: bottom;
+            animation: curtainOut 0.65s 0.05s cubic-bezier(0.77,0,0.18,1) forwards;
+            pointer-events: none;
+        }
+        @keyframes curtainOut { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+
+        /* ── HEADER ── */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(250,247,242,0.94); backdrop-filter: blur(8px);
+            border-bottom: 1.5px solid var(--rule);
+            transform: translateY(-100%);
+            animation: navDown 0.6s 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+        }
+        @keyframes navDown { to { transform: translateY(0); } }
+
+        .hdr {
+            max-width: 1300px; margin: 0 auto; padding: 0 2rem;
+            height: 60px; display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .hdr-logo {
+            font-family: 'Lora', serif; font-weight: 700; font-size: 1.1rem;
+            color: var(--ink); text-decoration: none;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .hdr-logo .dot { width: 7px; height: 7px; background: var(--rust); border-radius: 50%; animation: dotPulse 3s ease-in-out infinite; }
+        @keyframes dotPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+        .hdr-nav { display: flex; gap: 0.25rem; align-items: center; }
+
+        .tab-btn {
+            padding: 0.45rem 1rem; background: none; border: none;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+            color: var(--ink3); cursor: pointer; border-radius: 3px;
+            position: relative;
+            transition: color 0.18s;
+        }
+        .tab-btn::after {
+            content: ''; position: absolute; bottom: 0; left: 1rem; right: 1rem;
+            height: 2px; background: var(--rust);
+            transform: scaleX(0); transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .tab-btn:hover { color: var(--ink); }
+        .tab-btn.active { color: var(--rust); }
+        .tab-btn.active::after { transform: scaleX(1); }
+
+        .hdr-right { display: flex; align-items: center; gap: 1rem; }
+        .hdr-user { font-size: 0.82rem; color: var(--ink4); font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.03em; }
+
+        .hdr-logout {
+            padding: 0.4rem 1rem;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+            color: var(--ink3); border: 1.5px solid var(--rule); border-radius: 3px;
+            text-decoration: none; transition: border-color 0.18s, color 0.18s, transform 0.18s;
+        }
+        .hdr-logout:hover { border-color: var(--rust); color: var(--rust); transform: translateY(-1px); }
+
+        /* ── MAIN ── */
+        .main {
+            max-width: 1300px; margin: 0 auto; padding: 2.5rem 2rem;
+            position: relative; z-index: 1;
+        }
+
+        /* ── PAGE HEAD ── */
+        .page-head {
+            margin-bottom: 2.5rem; padding-bottom: 1.75rem;
+            border-bottom: 1.5px solid var(--rule);
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 1rem;
+            opacity: 0; animation: up 0.5s 0.7s ease forwards;
+        }
+        .page-label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--rust);
+            letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem;
+            display: flex; align-items: center; gap: 0.6rem;
+        }
+        .page-label::before { content: ''; width: 0; height: 1.5px; background: var(--rust); animation: lineGrow 0.5s 1s ease forwards; }
+        @keyframes lineGrow { to { width: 20px; } }
+        .page-title { font-family: 'Lora', serif; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+        .page-sub { font-size: 0.88rem; color: var(--ink4); }
+        .best-tag {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            padding: 0.3rem 0.75rem; background: rgba(58,122,74,0.08);
+            border: 1.5px solid rgba(58,122,74,0.25); color: var(--sage);
+            border-radius: 2px; letter-spacing: 0.06em; white-space: nowrap;
+        }
+
+        /* ── STAT CARDS ── */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+            gap: 1px; margin-bottom: 2.5rem;
+            border: 1.5px solid var(--rule); border-radius: 5px; overflow: hidden;
+            background: var(--rule);
+        }
+
+        .stat-card {
+            background: var(--paper); padding: 1.4rem 1.5rem;
+            transition: background 0.2s, transform 0.2s;
+            opacity: 0; transform: translateY(16px);
+        }
+        .stat-card.visible {
+            opacity: 1; transform: translateY(0);
+            transition: background 0.2s, transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.5s ease;
+        }
+        .stat-card:hover { background: var(--warm); }
+
+        .stat-lbl {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; font-weight: 500;
+            color: var(--ink4); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.6rem;
+        }
+        .stat-val {
+            font-family: 'Lora', serif; font-size: 1.8rem; font-weight: 700;
+            color: var(--ink); line-height: 1;
+        }
+        .stat-val em { font-style: normal; color: var(--rust); font-size: 1.2rem; }
+
+        /* ── TAB CONTENT ── */
+        .tab-content { display: none; }
+        .tab-content.active {
+            display: block;
+            animation: tabIn 0.4s cubic-bezier(0.34,1,0.64,1);
+        }
+        .tab-content.exit {
+            animation: tabOut 0.25s ease forwards;
+        }
+        @keyframes tabIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes tabOut {
+            from { opacity: 1; transform: translateY(0); }
+            to   { opacity: 0; transform: translateY(-8px); }
+        }
+
+        /* ── PANEL ── */
+        .panel {
+            background: var(--paper); border: 1.5px solid var(--rule);
+            border-radius: 5px; padding: 2rem; margin-bottom: 1.75rem;
+            transition: box-shadow 0.2s;
+        }
+        .panel:hover { box-shadow: 0 4px 20px rgba(28,26,23,0.05); }
+
+        .panel-title {
+            font-family: 'Lora', serif; font-size: 1.05rem; font-weight: 600;
+            color: var(--ink); margin-bottom: 1.5rem; padding-bottom: 0.9rem;
+            border-bottom: 1.5px solid var(--rule);
+            display: flex; align-items: center; gap: 0.6rem;
+        }
+        .ptag {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.6rem;
+            padding: 0.15rem 0.5rem; background: rgba(196,92,46,0.08);
+            border: 1px solid rgba(196,92,46,0.2); color: var(--rust);
+            border-radius: 2px; letter-spacing: 0.06em; text-transform: uppercase;
+        }
+
+        /* ── CHARTS ── */
+        .chart-wrap { display: flex; justify-content: center; overflow-x: auto; }
+        .chart-wrap img { max-width: 100%; height: auto; border-radius: 3px; }
+
+        .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; margin-bottom: 1.75rem; }
+        @media(max-width:700px) { .chart-row { grid-template-columns: 1fr; } }
+
+        /* ── TABLE ── */
+        .tbl-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            text-align: left; padding: 0.75rem 1rem;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; font-weight: 500;
+            color: var(--ink4); letter-spacing: 0.08em; text-transform: uppercase;
+            border-bottom: 1.5px solid var(--rule); white-space: nowrap;
+        }
+        tbody td { padding: 0.85rem 1rem; font-size: 0.9rem; border-bottom: 1px solid var(--rule); color: var(--ink2); transition: background 0.15s; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background 0.15s; }
+        tbody tr:hover td { background: var(--warm); }
+        .td-accent { font-weight: 700; color: var(--rust); font-family: 'Lora', serif; }
+        .td-good { color: var(--sage); font-weight: 600; }
+
+        /* ── PREDICTION FORM ── */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 1.25rem; margin-bottom: 1.75rem; }
+
+        .fg { display: flex; flex-direction: column; }
+        .fg label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; font-weight: 500;
+            color: var(--ink3); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 0.45rem;
+            transition: color 0.18s;
+        }
+        .fg:focus-within label { color: var(--rust); }
+        .fg input, .fg select {
+            padding: 0.7rem 0.9rem; background: var(--cream);
+            border: 1.5px solid var(--rule); border-radius: 3px; color: var(--ink);
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.93rem; outline: none;
+            transition: border-color 0.22s, background 0.22s, box-shadow 0.22s, transform 0.15s;
+        }
+        .fg input:focus, .fg select:focus {
+            border-color: var(--rust); background: white;
+            box-shadow: 0 0 0 3px rgba(196,92,46,0.1); transform: translateY(-1px);
+        }
+        .fg input::placeholder { color: var(--ink4); }
+        .fg option { background: var(--cream); }
+        .fg-hint { font-size: 0.76rem; color: var(--ink4); margin-top: 0.3rem; }
+
+        .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+        .btn-run {
+            padding: 0.75rem 2rem; background: var(--rust); color: var(--cream);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 0.93rem;
+            border: none; border-radius: 3px; cursor: pointer;
+            display: flex; align-items: center; gap: 0.5rem;
+            position: relative; overflow: hidden;
+            transition: transform 0.18s;
+        }
+        .btn-run::before {
+            content: ''; position: absolute; inset: 0; background: var(--ink);
+            transform: translateX(-101%); transition: transform 0.3s cubic-bezier(0.77,0,0.18,1);
+        }
+        .btn-run:hover::before { transform: translateX(0); }
+        .btn-run:hover { transform: translateY(-1px); }
+        .btn-run > * { position: relative; z-index: 1; }
+        .btn-run:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+        .btn-run:disabled::before { display: none; }
+
+        .btn-clear {
+            padding: 0.75rem 1.5rem; background: transparent; color: var(--ink3);
+            font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; font-size: 0.93rem;
+            border: 1.5px solid var(--rule); border-radius: 3px; cursor: pointer;
+            transition: border-color 0.18s, color 0.18s, transform 0.18s;
+        }
+        .btn-clear:hover { border-color: var(--ink3); color: var(--ink); transform: translateY(-1px); }
+
+        /* ── ALERT ── */
+        .alert { display: none; padding: 0.75rem 1rem; border-radius: 3px; font-size: 0.87rem; margin-bottom: 1.25rem; }
+        .alert.show { display: flex; align-items: center; gap: 0.5rem; animation: flashIn 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+        @keyframes flashIn { from{opacity:0;transform:translateY(-6px) scale(0.97)} to{opacity:1;transform:none} }
+        .alert-success { background: rgba(58,122,74,0.07); border: 1.5px solid rgba(58,122,74,0.25); color: var(--sage); }
+        .alert-error   { background: rgba(184,50,50,0.07); border: 1.5px solid rgba(184,50,50,0.2); color: var(--err); }
+
+        /* ── RESULTS ── */
+        .results { display: none; margin-top: 1.75rem; }
+        .results.active { display: block; animation: up 0.4s cubic-bezier(0.34,1,0.64,1); }
+
+        .results-title {
+            font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; color: var(--ink);
+            margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1.5px solid var(--rule);
+        }
+
+        .pred-row {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            gap: 1px; background: var(--rule);
+            border: 1.5px solid var(--rule); border-radius: 5px; overflow: hidden;
+            margin-bottom: 1.25rem;
+        }
+        @media(max-width:600px) { .pred-row { grid-template-columns: 1fr; } }
+
+        .pred-item {
+            background: var(--paper); padding: 1.5rem; text-align: center;
+            opacity: 0; animation: predIn 0.4s ease forwards;
+        }
+        .pred-item:nth-child(1) { animation-delay: 0.05s; }
+        .pred-item:nth-child(2) { animation-delay: 0.12s; }
+        .pred-item:nth-child(3) { animation-delay: 0.19s; }
+        @keyframes predIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+        .pred-model { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--ink4); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.6rem; }
+        .pred-score { font-family: 'Lora', serif; font-size: 2.2rem; font-weight: 700; color: var(--ink); line-height: 1; margin-bottom: 0.4rem; }
+        .pred-desc { font-size: 0.78rem; color: var(--ink4); font-weight: 500; }
+
+        .consensus {
+            background: var(--ink); border-radius: 5px; padding: 1.5rem 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 1rem;
+            opacity: 0; animation: up 0.45s 0.3s ease forwards;
+        }
+        .consensus-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: rgba(250,247,242,0.45); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
+        .consensus-score { font-family: 'Lora', serif; font-size: 3rem; font-weight: 700; color: var(--cream); line-height: 1; }
+        .confidence-badge { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; padding: 0.4rem 1rem; border-radius: 2px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+        .confidence-high   { background: rgba(58,122,74,0.2); border: 1px solid rgba(58,122,74,0.4); color: #7dc98d; }
+        .confidence-medium { background: rgba(196,92,46,0.15); border: 1px solid rgba(196,92,46,0.3); color: #e8916c; }
+        .confidence-low    { background: rgba(184,50,50,0.15); border: 1px solid rgba(184,50,50,0.3); color: #e08080; }
+
+        /* ── SPINNER ── */
+        .spinner { width: 14px; height: 14px; border: 2px solid rgba(250,247,242,0.3); border-top-color: var(--cream); border-radius: 50%; animation: spin 0.55s linear infinite; display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── FOOTER ── */
+        footer {
+            position: relative; z-index: 1; background: var(--paper);
+            border-top: 1.5px solid var(--rule); padding: 1.5rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 0.75rem; margin-top: 3rem;
+        }
+        .foot-brand { font-family: 'Lora', serif; font-weight: 700; font-size: 0.9rem; color: var(--ink); }
+        .foot-meta  { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--ink4); letter-spacing: 0.04em; }
+
+        @keyframes up { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+        @media(max-width:640px) {
+            .hdr { padding: 0 1rem; }
+            .main { padding: 2rem 1rem; }
+            .hdr-user { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="page-curtain"></div>
+
+    <header>
+        <div class="hdr">
+            <a href="{{ url_for('welcome') }}" class="hdr-logo" data-transition>
+                <span class="dot"></span> Markbook
+            </a>
+            <nav class="hdr-nav">
+                <button class="tab-btn active" onclick="switchTab('analytics', this)">Analytics</button>
+                <button class="tab-btn" onclick="switchTab('models', this)">Models</button>
+                <button class="tab-btn" onclick="switchTab('predict', this)">Predict</button>
+                <button class="tab-btn" onclick="switchTab('data', this)">Dataset</button>
+            </nav>
+            <div class="hdr-right">
+                <span class="hdr-user">{{ user_name }}</span>
+                <a href="{{ url_for('logout') }}" class="hdr-logout" data-transition>Sign out</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="main">
+
+        <div class="page-head">
+            <div>
+                <div class="page-label">Student Performance System</div>
+                <div class="page-title">Analytics Dashboard</div>
+                <div class="page-sub">{{ stats.total_students }} student records · three ML models</div>
+            </div>
+            <span class="best-tag">Best model: {{ best_model }}</span>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card">
+                <div class="stat-lbl">Students</div>
+                <div class="stat-val" data-count="{{ stats.total_students }}" data-suffix="">{{ stats.total_students }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-lbl">Avg score</div>
+                <div class="stat-val" data-count="{{ stats.avg_score }}" data-suffix="/100" data-float="1">{{ stats.avg_score }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-lbl">Highest score</div>
+                <div class="stat-val" data-count="{{ stats.max_score | int }}" data-suffix="">{{ stats.max_score | int }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-lbl">Lowest score</div>
+                <div class="stat-val" data-count="{{ stats.min_score | int }}" data-suffix="">{{ stats.min_score | int }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-lbl">Avg study hrs</div>
+                <div class="stat-val" data-count="{{ stats.avg_study_hours }}" data-suffix="h" data-float="1">{{ stats.avg_study_hours }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-lbl">Avg attendance</div>
+                <div class="stat-val" data-count="{{ stats.avg_attendance }}" data-suffix="%" data-float="1">{{ stats.avg_attendance }}</div>
+            </div>
+        </div>
+
+        <!-- TAB: ANALYTICS -->
+        <div id="analytics" class="tab-content active">
+            <div class="chart-row">
+                <div class="panel">
+                    <div class="panel-title">Score Distribution</div>
+                    <div class="chart-wrap"><img src="data:image/png;base64,{{ chart_distribution }}" alt="Score Distribution"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-title">Study Hours vs Final Score</div>
+                    <div class="chart-wrap"><img src="data:image/png;base64,{{ chart_study }}" alt="Study vs Score"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: MODELS -->
+        <div id="models" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">Model Accuracy Comparison <span class="ptag">R² Score</span></div>
+                <div class="chart-wrap"><img src="data:image/png;base64,{{ chart_accuracy }}" alt="Model Accuracy"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title">Performance Metrics</div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Model</th><th>R² Accuracy</th><th>Mean Abs. Error</th><th>RMSE</th></tr></thead>
+                        <tbody>
+                            {% for name, metrics in results.items() %}
+                            <tr>
+                                <td><strong>{{ name }}</strong></td>
+                                <td class="td-good">{{ metrics.r2 }}%</td>
+                                <td>{{ metrics.mae }}</td>
+                                <td>{{ metrics.rmse }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="chart-row">
+                <div class="panel">
+                    <div class="panel-title">Actual vs Predicted <span class="ptag">Random Forest</span></div>
+                    <div class="chart-wrap"><img src="data:image/png;base64,{{ chart_scatter }}" alt="Actual vs Predicted"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-title">Feature Importance <span class="ptag">Random Forest</span></div>
+                    <div class="chart-wrap"><img src="data:image/png;base64,{{ chart_features }}" alt="Feature Importance"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: PREDICT -->
+        <div id="predict" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">Predict Student Performance</div>
+                <p style="font-size:0.88rem;color:var(--ink4);margin-bottom:1.75rem;">Enter student characteristics to get a predicted final exam score from all three models.</p>
+                <form id="predictionForm">
+                    <div class="form-grid">
+                        <div class="fg">
+                            <label for="study_hours">Study hours / week</label>
+                            <input type="number" id="study_hours" name="study_hours" min="0" max="20" step="0.5" placeholder="e.g. 8.5" required>
+                            <span class="fg-hint">Range: 0 – 20 h</span>
+                        </div>
+                        <div class="fg">
+                            <label for="attendance_pct">Attendance %</label>
+                            <input type="number" id="attendance_pct" name="attendance_pct" min="0" max="100" step="1" placeholder="e.g. 85" required>
+                            <span class="fg-hint">Range: 0 – 100</span>
+                        </div>
+                        <div class="fg">
+                            <label for="assignments">Assignments completed</label>
+                            <input type="number" id="assignments" name="assignments" min="0" max="10" step="1" placeholder="e.g. 8" required>
+                            <span class="fg-hint">Range: 0 – 10</span>
+                        </div>
+                        <div class="fg">
+                            <label for="prev_score">Previous exam score</label>
+                            <input type="number" id="prev_score" name="prev_score" min="0" max="100" step="0.1" placeholder="e.g. 72" required>
+                            <span class="fg-hint">Range: 0 – 100</span>
+                        </div>
+                        <div class="fg">
+                            <label for="sleep_hours">Sleep hours / night</label>
+                            <input type="number" id="sleep_hours" name="sleep_hours" min="0" max="12" step="0.5" placeholder="e.g. 7" required>
+                            <span class="fg-hint">Range: 0 – 12 h</span>
+                        </div>
+                        <div class="fg">
+                            <label for="extracurricular">Extracurricular activities</label>
+                            <select id="extracurricular" name="extracurricular" required>
+                                <option value="0">None</option>
+                                <option value="1">1 activity</option>
+                                <option value="2">2 activities</option>
+                                <option value="3">3 or more</option>
+                            </select>
+                            <span class="fg-hint">Number of activities</span>
+                        </div>
+                    </div>
+                    <div class="btn-row">
+                        <button type="submit" class="btn-run" id="runBtn">
+                            <div class="spinner" id="spinner"></div>
+                            <span id="runTxt">Run prediction →</span>
+                        </button>
+                        <button type="reset" class="btn-clear">Clear</button>
+                    </div>
+                </form>
+            </div>
+            <div id="alertBox"></div>
+            <div id="resultsBox" class="results"></div>
+        </div>
+
+        <!-- TAB: DATA -->
+        <div id="data" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">Sample Student Records <span class="ptag">10 random from {{ stats.total_students }}</span></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Study h</th><th>Attend %</th><th>Assignments</th><th>Prev score</th><th>Sleep h</th><th>Extracurr.</th><th>Final score</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in sample_data %}
+                            <tr>
+                                <td>{{ row.study_hours }}</td>
+                                <td>{{ row.attendance_pct }}%</td>
+                                <td>{{ row.assignments | int }}</td>
+                                <td>{{ row.prev_score | int }}</td>
+                                <td>{{ row.sleep_hours }}</td>
+                                <td>{{ row.extracurricular | int }}</td>
+                                <td class="td-accent">{{ row.final_score }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <span class="foot-brand">EduPredict</span>
+        <span class="foot-meta">Dataset: {{ stats.total_students }} students · Linear Regression, Decision Tree, Random Forest</span>
+        <span class="foot-meta">Python · Flask · Scikit-Learn · Pandas</span>
+    </footer>
+
+    <script>
+    // ── PAGE TRANSITION ──
+    function navigateTo(url) {
+        const curtain = document.getElementById('page-curtain');
+        curtain.style.animation = 'none';
+        curtain.style.transform = 'scaleY(0)';
+        curtain.style.transformOrigin = 'top';
+        curtain.style.pointerEvents = 'all';
+        requestAnimationFrame(() => {
+            curtain.style.transition = 'transform 0.5s cubic-bezier(0.77,0,0.18,1)';
+            curtain.style.transform = 'scaleY(1)';
+        });
+        setTimeout(() => { window.location.href = url; }, 530);
+    }
+
+    document.querySelectorAll('[data-transition]').forEach(el => {
+        el.addEventListener('click', e => {
+            e.preventDefault();
+            navigateTo(el.href);
+        });
+    });
+
+    // ── TAB SWITCH with animation ──
+    let activeTab = 'analytics';
+    function switchTab(name, btn) {
+        if (name === activeTab) return;
+        const current = document.getElementById(activeTab);
+
+        // Exit current
+        current.classList.add('exit');
+        current.addEventListener('animationend', () => {
+            current.classList.remove('active', 'exit');
+        }, { once: true });
+
+        // Enter new
+        setTimeout(() => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(name).classList.add('active');
+            activeTab = name;
+        }, 200);
+    }
+
+    // ── STAT CARD STAGGER + COUNTER ──
+    window.addEventListener('load', () => {
+        const cards = document.querySelectorAll('.stat-card');
+        cards.forEach((card, i) => {
+            setTimeout(() => {
+                card.classList.add('visible');
+                // animate number
+                const valEl = card.querySelector('.stat-val');
+                const target = parseFloat(valEl.dataset.count);
+                const suffix = valEl.dataset.suffix || '';
+                const isFloat = !!valEl.dataset.float;
+                const duration = 900;
+                const start = performance.now();
+                function tick(now) {
+                    const t = Math.min((now - start) / duration, 1);
+                    const ease = 1 - Math.pow(1 - t, 3);
+                    const val = ease * target;
+                    valEl.textContent = (isFloat ? val.toFixed(1) : Math.round(val).toLocaleString()) + suffix;
+                    if (t < 1) requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            }, 800 + i * 80);
+        });
+    });
+
+    // ── PREDICTION FORM ──
+    document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('runBtn');
+        document.getElementById('spinner').style.display = 'block';
+        document.getElementById('runTxt').textContent = 'Predicting…';
+        btn.disabled = true;
+        try {
+            const res = await fetch('/predict', { method: 'POST', body: new FormData(e.target) });
+            const data = await res.json();
+            if (data.success) {
+                renderResults(data);
+                showAlert('success', '✓ Predictions ready.');
+            } else {
+                showAlert('error', '! Error: ' + data.error);
+            }
+        } catch (err) {
+            showAlert('error', '! Network error: ' + err.message);
+        } finally {
+            document.getElementById('spinner').style.display = 'none';
+            document.getElementById('runTxt').textContent = 'Run prediction →';
+            btn.disabled = false;
+        }
+    });
+
+    function renderResults(data) {
+        const itemsHtml = Object.entries(data.predictions).map(([model, score]) => {
+            const n = parseFloat(score);
+            const desc = n >= 85 ? 'Excellent' : n >= 75 ? 'Good' : n >= 65 ? 'Average' : n >= 50 ? 'Below avg.' : 'Needs work';
+            return `<div class="pred-item">
+                <div class="pred-model">${model}</div>
+                <div class="pred-score" data-count="${score}">${score}</div>
+                <div class="pred-desc">${desc}</div>
+            </div>`;
+        }).join('');
+
+        const box = document.getElementById('resultsBox');
+        box.innerHTML = `
+            <div class="results-title">Prediction results</div>
+            <div class="pred-row">${itemsHtml}</div>
+            <div class="consensus">
+                <div>
+                    <div class="consensus-lbl">Consensus score (average)</div>
+                    <div class="consensus-score" data-count="${data.average}">—</div>
+                </div>
+                <span class="confidence-badge confidence-${data.confidence.toLowerCase()}">${data.confidence} confidence</span>
+            </div>`;
+        box.classList.add('active');
+
+        // Animate pred scores
+        box.querySelectorAll('[data-count]').forEach(el => {
+            const target = parseFloat(el.dataset.count);
+            const duration = 700;
+            const start = performance.now();
+            function tick(now) {
+                const t = Math.min((now - start) / duration, 1);
+                const ease = 1 - Math.pow(1 - t, 3);
+                el.textContent = (ease * target).toFixed(1);
+                if (t < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        });
+
+        box.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showAlert(type, msg) {
+        const box = document.getElementById('alertBox');
+        box.innerHTML = `<div class="alert alert-${type} show">${msg}</div>`;
+        setTimeout(() => box.querySelector('.alert')?.classList.remove('show'), 4500);
+    }
+    </script>
+</body>
+</html>
